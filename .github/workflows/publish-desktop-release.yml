@@ -1,0 +1,109 @@
+name: Publish verified desktop release
+
+on:
+  push:
+    branches: [main]
+    paths: ['releases/*.json']
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: 'Versioned release manifest path'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'xiaoasi-2023/yigeyun-workbench-releases'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      MANIFEST_PATH: ${{ github.event.inputs.manifest || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Download and verify immutable OSS assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import urllib.parse
+          import urllib.request
+
+          path = os.environ.get('MANIFEST_PATH', '')
+          if not path:
+              changes = subprocess.check_output(['git', 'diff-tree', '--no-commit-id', '--name-only', '-r', os.environ['GITHUB_SHA']], text=True).splitlines()
+              paths = [name for name in changes if re.fullmatch(r'releases/[A-Za-z0-9.-]+\.json', name)]
+              if len(paths) != 1:
+                  raise SystemExit('Publish exactly one version manifest per commit')
+              path = paths[0]
+          if not re.fullmatch(r'releases/[A-Za-z0-9.-]+\.json', path):
+              raise SystemExit('Invalid release manifest path')
+          manifest = json.loads(Path(path).read_text(encoding='utf-8'))
+          version = manifest['version']
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?', version):
+              raise SystemExit('Invalid desktop version')
+          if manifest['tag'] != 'v' + version or path != f'releases/{version}.json':
+              raise SystemExit('Desktop release identity mismatch')
+          installer = f'yigeyun-ai-workbench-{version}-win-x64-setup-unsigned.exe'
+          expected = {installer, installer + '.blockmap', 'installation.json', 'stable.yml', 'nightly.yml', 'SHA256SUMS.txt'}
+          files = manifest['files']
+          if len(files) != len(expected) or {item['filename'] for item in files} != expected:
+              raise SystemExit('Unexpected desktop asset inventory')
+          destination = Path(os.environ['RUNNER_TEMP']) / 'desktop-release' / version
+          destination.mkdir(parents=True, exist_ok=False)
+          for item in files:
+              filename = item['filename']
+              url = urllib.parse.urlsplit(item['url'])
+              prefix = f'/ai-workbench/desktop/{version}/'
+              if (url.scheme != 'https' or url.netloc != 'platform-saas-api.oss-cn-hangzhou.aliyuncs.com'
+                      or url.path not in {prefix + filename, prefix + 'github/' + filename}
+                      or url.query or url.fragment):
+                  raise SystemExit('Expected a fixed versioned OSS asset')
+              size = item['sizeBytes']
+              if type(size) is not int or not 0 < size <= 536870912 or not re.fullmatch(r'[0-9a-f]{64}', item['sha256']):
+                  raise SystemExit('Invalid asset size or digest')
+              total = 0
+              digest = hashlib.sha256()
+              with urllib.request.urlopen(item['url'], timeout=180) as response, (destination / filename).open('xb') as output:
+                  while chunk := response.read(1024 * 1024):
+                      total += len(chunk)
+                      if total > size:
+                          raise SystemExit('Asset exceeds declared size')
+                      digest.update(chunk)
+                      output.write(chunk)
+              if total != size or digest.hexdigest() != item['sha256']:
+                  raise SystemExit('Asset size or digest mismatch; release not created')
+              print(f'Verified {filename}: {total} bytes, SHA-256 {digest.hexdigest()}')
+          installation = json.loads((destination / 'installation.json').read_text(encoding='utf-8'))
+          setup = next(item for item in files if item['filename'] == installer)
+          if installation['version'] != version or installation['sha256'] != setup['sha256'] or installation['sizeBytes'] != setup['sizeBytes']:
+              raise SystemExit('Installation record does not match the installer')
+          notes = Path(os.environ['RUNNER_TEMP']) / 'desktop-release-notes.md'
+          notes.write_text(manifest['notes'], encoding='utf-8')
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write(f'RELEASE_TAG=v{version}\nASSET_DIR={destination}\nRELEASE_NOTES={notes}\n')
+          PY
+      - name: Upload the complete draft and publish
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" "$ASSET_DIR"/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --latest=false --title "$RELEASE_TAG" --notes-file "$RELEASE_NOTES"
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
