@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "version": "0.2.2-rc.11",
+  "tag": "v0.2.2-rc.11",
+  "title": "依格云智能AI 0.2.2-rc.11",
+  "notes": "## 依格云智能AI 0.2.2-rc.11\n\n- 重新设计 Windows 安装首页、安装进度、完成页和在线更新窗口，统一依格喵形象与操作按钮，适配浅色、深色及显示缩放。\n- 在线更新窗口展示实际安装阶段与解压进度，等待时不再按时间自动增加百分比。\n- 统一助手的依格云身份介绍，超出电线电缆业务范围的问题使用统一提示。\n\nWindows x64。本次仅更新桌面，智能报价 0.1.20、智能排产 0.1.17 沿用现有版本。升级沿用原账号、ERP 连接和历史记录；安装包继续使用未签名分发方式。\n",
+  "sourceCommit": "8bc5a6e6cd38f515642da53ee24d32d3065b22a9",
+  "files": [
+    {
+      "filename": "yigeyun-ai-workbench-0.2.2-rc.11-win-x64-setup-unsigned.exe",
+      "url": "https://platform-saas-api.oss-cn-hangzhou.aliyuncs.com/ai-workbench/desktop/0.2.2-rc.11/yigeyun-ai-workbench-0.2.2-rc.11-win-x64-setup-unsigned.exe",
+      "sizeBytes": 262014975,
+      "sha256": "f6e9aaef817420c44103fabfca4d641fc9209a4377b7e82afb1b55847a640b22"
+    },
+    {
+      "filename": "yigeyun-ai-workbench-0.2.2-rc.11-win-x64-setup-unsigned.exe.blockmap",
+      "url": "https://platform-saas-api.oss-cn-hangzhou.aliyuncs.com/ai-workbench/desktop/0.2.2-rc.11/yigeyun-ai-workbench-0.2.2-rc.11-win-x64-setup-unsigned.exe.blockmap",
+      "sizeBytes": 272781,
+      "sha256": "8099e76640c7f8fe0f82229a97946e86dd198f10542312a37735829432763ffd"
+    },
+    {
+      "filename": "installation.json",
+      "url": "https://platform-saas-api.oss-cn-hangzhou.aliyuncs.com/ai-workbench/desktop/0.2.2-rc.11/installation.json",
+      "sizeBytes": 402,
+      "sha256": "1f516570aa1dc52f82bf6f90232894032d263f5d70f920c4db0de5a062721aa2"
+    },
+    {
+      "filename": "stable.yml",
+      "url": "https://platform-saas-api.oss-cn-hangzhou.aliyuncs.com/ai-workbench/desktop/0.2.2-rc.11/github/stable.yml",
+      "sizeBytes": 1316,
+      "sha256": "d53fe5b6487828d48f368710f8048993fb5c4aac01af21231f99b8f063970578"
+    },
+    {
+      "filename": "nightly.yml",
+      "url": "https://platform-saas-api.oss-cn-hangzhou.aliyuncs.com/ai-workbench/desktop/0.2.2-rc.11/github/nightly.yml",
+      "sizeBytes": 1316,
+      "sha256": "d53fe5b6487828d48f368710f8048993fb5c4aac01af21231f99b8f063970578"
+    },
+    {
+      "filename": "SHA256SUMS.txt",
+      "url": "https://platform-saas-api.oss-cn-hangzhou.aliyuncs.com/ai-workbench/desktop/0.2.2-rc.11/github/SHA256SUMS.txt",
+      "sizeBytes": 500,
+      "sha256": "e0ad74ab21758540b96e159f8e8fcdfb2a85659c0c9af81a437a9a3187cc3deb"
+    }
+  ]
+}
